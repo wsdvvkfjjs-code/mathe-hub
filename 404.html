@@ -11,10 +11,12 @@
     h1 { font-size: 24px; margin: 0 0 10px; }
     p { margin: 0 0 14px; }
     .muted { color: #5f6672; font-size: 15px; }
-    a.btn { display: block; text-align: center; background: #215caf; color: #fff; text-decoration: none; font-weight: 600; padding: 13px; border-radius: 12px; }
+    .btn { display: block; width: 100%; box-sizing: border-box; text-align: center; background: #215caf; color: #fff; text-decoration: none; font: inherit; font-weight: 600; padding: 13px; border: 0; border-radius: 12px; cursor: pointer; }
+    .btn.ghost { background: transparent; color: #215caf; border: 1px solid #c9d3e3; margin-top: 10px; }
     .spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #d9dce2; border-top-color: #215caf; animation: s 1s linear infinite; margin: 8px 0 16px; }
     @keyframes s { to { transform: rotate(360deg); } }
-    @media (prefers-color-scheme: dark) { body { background: #0e1014; color: #e9ebef; } .muted { color: #9aa1ad; } }
+    [hidden] { display: none !important; }
+    @media (prefers-color-scheme: dark) { body { background: #0e1014; color: #e9ebef; } .muted { color: #9aa1ad; } .btn.ghost { border-color: #3a4250; color: #8fb3ea; } }
   </style>
 </head>
 <body>
@@ -22,25 +24,43 @@
     <h1 id="h">Mathe Hub ha un nuovo indirizzo</h1>
     <div class="spin" id="spin"></div>
     <p id="s">Porto i tuoi dati su <b>mathehub.github.io</b>…</p>
-    <p><a class="btn" id="go" href="https://mathehub.github.io/">Apri mathehub.github.io</a></p>
-    <p class="muted" id="m"></p>
+    <button class="btn" id="login" hidden>Accedi con passkey</button>
+    <a class="btn ghost" id="go" href="https://mathehub.github.io/">Apri mathehub.github.io</a>
+    <p class="muted" id="m" style="margin-top:14px"></p>
   </main>
   <script>
-  /* Vecchio indirizzo di Mathe Hub. Se su questo dispositivo ci sono dati dell'app, li deposita sul server
-     sotto un codice casuale (valido 10 minuti, usabile una volta) e apre il nuovo indirizzo, che li ritira.
+  /* Vecchio indirizzo di Mathe Hub.
+     - Se su questo dispositivo ci sono dati dell'app, li deposita sul server sotto un codice casuale
+       (valido 10 minuti, usabile una volta) e apre il nuovo indirizzo, che li ritira.
+     - Con ?login=1 (dal nuovo sito): accesso con la passkey creata qui, poi passa l'account al nuovo indirizzo.
      La chiave Moodle non viene mai letta né inviata. */
   (async function () {
     var NEW = 'https://mathehub.github.io/', API = 'https://mathe-hub-push.wsdvvkfjjs.workers.dev';
     var L = (navigator.language || 'it').slice(0, 2);
-    var T = {
-      de: ['Mathe Hub hat eine neue Adresse', 'Deine Daten werden nach <b>mathehub.github.io</b> gebracht…', 'mathehub.github.io öffnen', 'Das hat nicht geklappt. Öffne die neue Adresse: Mit Konto kommen deine Daten nach der Anmeldung zurück.'],
-      en: ['Mathe Hub has a new address', 'Taking your data to <b>mathehub.github.io</b>…', 'Open mathehub.github.io', 'That did not work. Open the new address: with an account, your data comes back after you sign in.'],
-      it: ['Mathe Hub ha un nuovo indirizzo', 'Porto i tuoi dati su <b>mathehub.github.io</b>…', 'Apri mathehub.github.io', 'Non ha funzionato. Apri il nuovo indirizzo: con un account i tuoi dati tornano dopo l\'accesso.'],
-    }[L] || null;
+    var TX = {
+      it: { h: 'Mathe Hub ha un nuovo indirizzo', s: 'Porto i tuoi dati su <b>mathehub.github.io</b>…', go: 'Apri mathehub.github.io', fail: 'Non ha funzionato. Riprova o apri il nuovo indirizzo.',
+        lh: 'Accedi al tuo account', ls: 'La tua passkey è stata creata quando Mathe Hub stava a questo indirizzo: accedi qui con Face ID o Touch ID, poi ti porto su <b>mathehub.github.io</b> già connesso.', lb: 'Accedi con passkey',
+        lfail: 'Accesso non riuscito. Riprova; se non hai mai creato un account, apri il nuovo indirizzo e creane uno lì.' },
+      de: { h: 'Mathe Hub hat eine neue Adresse', s: 'Deine Daten werden nach <b>mathehub.github.io</b> gebracht…', go: 'mathehub.github.io öffnen', fail: 'Das hat nicht geklappt. Versuche es nochmals oder öffne die neue Adresse.',
+        lh: 'Bei deinem Konto anmelden', ls: 'Dein Passkey wurde erstellt, als Mathe Hub noch unter dieser Adresse war: Melde dich hier mit Face ID oder Touch ID an, dann geht es angemeldet weiter zu <b>mathehub.github.io</b>.', lb: 'Mit Passkey anmelden',
+        lfail: 'Anmeldung fehlgeschlagen. Versuche es nochmals; ohne Konto öffne die neue Adresse und erstelle dort eines.' },
+      en: { h: 'Mathe Hub has a new address', s: 'Taking your data to <b>mathehub.github.io</b>…', go: 'Open mathehub.github.io', fail: 'That did not work. Try again or open the new address.',
+        lh: 'Sign in to your account', ls: 'Your passkey was created when Mathe Hub lived at this address: sign in here with Face ID or Touch ID, then you go on to <b>mathehub.github.io</b> already signed in.', lb: 'Sign in with passkey',
+        lfail: 'Sign-in failed. Try again; if you never created an account, open the new address and create one there.' },
+    };
+    var T = TX[L] || TX.it;
     var $ = function (id) { return document.getElementById(id); };
-    if (T) { $('h').textContent = T[0]; $('s').innerHTML = T[1]; $('go').textContent = T[2]; }
+    $('h').textContent = T.h; $('s').innerHTML = T.s; $('go').textContent = T.go;
     var go = function (h) { location.replace(NEW + (h || '')); };
-    var fail = function () { $('spin').style.display = 'none'; $('m').textContent = T ? T[3] : ''; };
+    var fail = function (msg) { $('spin').hidden = true; $('m').textContent = msg || T.fail; };
+    var B64 = function (buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+    var UB64 = function (s) { return Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), function (c) { return c.charCodeAt(0); }); };
+    var post = async function (path, body, token) {
+      var h = { 'Content-Type': 'application/json' }; if (token) h.Authorization = 'Bearer ' + token;
+      var r = await fetch(API + path, { method: 'POST', headers: h, body: JSON.stringify(body) });
+      var d = {}; try { d = await r.json(); } catch (e) { /* vuota */ }
+      return [r.status, d];
+    };
 
     // Le notifiche del vecchio indirizzo si spengono (sul nuovo si riattivano), e il vecchio service worker se ne va.
     var push = false;
@@ -51,7 +71,7 @@
           var sub = regs[i].pushManager ? await regs[i].pushManager.getSubscription().catch(function () { return null; }) : null;
           if (sub) {
             push = true;
-            await fetch(API + '/unsub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(function () {});
+            await post('/unsub', { endpoint: sub.endpoint }).catch(function () {});
             await sub.unsubscribe().catch(function () {});
           }
           await regs[i].unregister().catch(function () {});
@@ -59,20 +79,41 @@
       }
     } catch (e) { /* niente */ }
 
-    var raw = localStorage.getItem('mathehub.v1');
-    if (!raw || localStorage.getItem('mathehub.movedTo')) return go(location.hash);
-    try {
-      var A = JSON.parse(localStorage.getItem('mathehub.account') || 'null');
-      var body = { data: JSON.parse(raw), acc: A ? { rev: A.rev, dirty: A.dirty, mt: A.mt, admin: A.admin } : null,
+    var raw = localStorage.getItem('mathehub.v1'), moved = !!localStorage.getItem('mathehub.movedTo');
+    var A = null; try { A = JSON.parse(localStorage.getItem('mathehub.account') || 'null'); } catch (e) { A = null; }
+    // Deposita (dati locali se non ancora trasferiti, e/o l'account) e apre il nuovo indirizzo.
+    var handOver = async function (token) {
+      var data = null; try { data = raw && !moved ? JSON.parse(raw) : null; } catch (e) { data = null; }
+      var body = { data: data, acc: A && data ? { rev: A.rev, dirty: A.dirty, mt: A.mt, admin: A.admin } : null,
         moodle: !!localStorage.getItem('mathehub.moodle'), push: push, tour: localStorage.getItem('mathehub.tour') || '' };
-      var h = { 'Content-Type': 'application/json' };
-      if (A && A.token) h.Authorization = 'Bearer ' + A.token;
-      var r = await fetch(API + '/move/put', { method: 'POST', headers: h, body: JSON.stringify(body) });
-      var d = await r.json();
-      if (!r.ok || !d.code) return fail();
+      var res = await post('/move/put', body, token);
+      if (res[0] !== 200 || !res[1].code) return false;
       localStorage.setItem('mathehub.movedTo', new Date().toISOString());
-      go('#/move/' + d.code);
-    } catch (e) { fail(); }
+      go('#/move/' + res[1].code);
+      return true;
+    };
+
+    if (/[?&]login=1/.test(location.search)) {
+      // Se qui c'è già una sessione valida, non serve nemmeno Face ID.
+      if (A && A.token) { try { if (await handOver(A.token)) return; } catch (e) { /* si prova con la passkey */ } }
+      $('spin').hidden = true; $('h').textContent = T.lh; $('s').innerHTML = T.ls;
+      var btn = $('login'); btn.textContent = T.lb; btn.hidden = false;
+      btn.onclick = async function () {
+        $('m').textContent = ''; btn.disabled = true;
+        try {
+          var st = await post('/auth/login/start', {});
+          if (st[0] !== 200) throw new Error('start');
+          var a = await navigator.credentials.get({ publicKey: { challenge: UB64(st[1].challenge), rpId: st[1].rpId, userVerification: 'preferred', timeout: 120000 } });
+          var fin = await post('/auth/login/finish', { id: a.id, clientDataJSON: B64(a.response.clientDataJSON), authenticatorData: B64(a.response.authenticatorData), signature: B64(a.response.signature) });
+          if (fin[0] !== 200 || !fin[1].token) throw new Error('finish');
+          if (!(await handOver(fin[1].token))) throw new Error('put');
+        } catch (e) { fail(T.lfail); btn.disabled = false; }
+      };
+      return;
+    }
+
+    if (!raw || moved) return go(location.hash);
+    try { if (!(await handOver(A && A.token))) fail(); } catch (e) { fail(); }
   })();
   </script>
 </body>
